@@ -4,9 +4,8 @@
  * The displayed TANF amount is MAX(L, T) — the larger of the standard TANF
  * grant (L) and the TANF-VIEW grant (T) from src/shared/tanf-view.js.
  *
- * Note (workbook quirk): both Current and New scenario rows use the *current*
- * packaged earned income (Total income package B90), not the new amount (B91).
- * app.js mirrors that when calling these helpers.
+ * Note: Current scenario uses Total income package B90; New uses B91
+ * (TANF-VIEW B212 / B214). app.js passes the matching monthly earned.
  *
  * @requires src/programs/tanf/lookup-data.js, src/shared/tanf-view.js
  */

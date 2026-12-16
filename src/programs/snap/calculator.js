@@ -82,7 +82,7 @@
    * @param {boolean} p.snapSelected
    * @param {number} p.householdSizeSnap
    * @param {number} p.monthlyEarnedSnapD — SNAP D209 / D211
-   * @param {number} [p.monthlyEarnedTanfB] — TANF B212/B214 (workbook: both B90; default = Snap D)
+   * @param {number} [p.monthlyEarnedTanfB] — TANF B212/B214 (B90 current / B91 new; default = Snap D)
    * @param {number} p.monthlySS
    * @param {number} p.countableUnearnedOther — Tip D86 path
    * @param {number} p.shelterMonthly — Tip B69
@@ -125,7 +125,7 @@
           );
     const c205 = Math.max(lt208.L, lt208.T);
 
-    // Unearned TANF in SNAP gross = MAX(L,T) at the TANF earned path (usually current B90).
+    // Unearned TANF in SNAP gross = MAX(L,T) at the TANF earned path (B90 / B91).
     const tanfBEarned =
       p.monthlyEarnedTanfB != null ? p.monthlyEarnedTanfB : p.monthlyEarnedSnapD;
     const tanfMain = computeTanfViewRowLT(Object.assign({}, p, { monthlyEarned: tanfBEarned }));

@@ -22,8 +22,8 @@
  *
  * “Current” vs “New” scenarios differ mainly by parent-yes / parent-no earned
  * income. Most programs use ceil(parentYes) + ceil(parentNo); aggregates use
- * exact (non-ceil) earned for resource totals. TANF (and TANF embedded in SNAP /
- * WIC) follows the workbook and uses *current* earned for both columns.
+ * exact (non-ceil) earned for resource totals. TANF Current uses B90 (row 212)
+ * and New uses B91 (row 214); SNAP/WIC/child care/HCV TANF embeds follow that.
  *
  * Excel “TIP” in comments = Total income package sheet cell refs.
  */
@@ -255,11 +255,11 @@
 
   /**
    * TANF-VIEW L/T for child care (gate H) and HCV (gross income).
-   * Uses current earned (workbook B90), matching how TANF itself is evaluated.
+   * Pass B90 earned for Current (row 212) or B91 for New (row 214).
    */
-  function getTanfPathLTForLinkage() {
+  function getTanfPathLTForLinkage(monthlyEarned) {
     if (typeof computeTanfViewRowLT !== "function") return { tanfL: 0, tanfT: 0 };
-    const p = buildTanfParams(monthlyEarnedCurrentDollars());
+    const p = buildTanfParams(monthlyEarned);
     const row = computeTanfViewRowLT(p);
     const tanfCb = getTanfCheckboxes().tanf;
     const tanfViewCb = getTanfCheckboxes().tanfView;
@@ -550,11 +550,6 @@
       tanfSelected: !!(tanfCb && tanfCb.checked),
       tanfViewSelected: !!(tanfViewCb && tanfViewCb.checked),
     };
-  }
-
-  /** WIC column D: both TANF-VIEW rows use current packaged earned (B90) in the workbook. */
-  function buildTanfParamsForWic() {
-    return buildTanfParams(monthlyEarnedCurrentDollars());
   }
 
   function getAdultAgesFromForm() {
@@ -1095,7 +1090,11 @@
     const locality = $("locality").value;
     const householdSize = clampCount($("num-adults").value) + clampCount($("num-children").value);
     const counts = getChildCareCountsFromForm();
-    const tanfPath = getTanfPathLTForLinkage();
+    const earnedCur = monthlyEarnedCurrentDollars();
+    const earnedNew = monthlyEarnedNewDollars();
+    // Workbook H208 ← TANF-VIEW L/T212 (B90); H210 ← L/T214 (B91).
+    const tanfPathCur = getTanfPathLTForLinkage(earnedCur);
+    const tanfPathNew = getTanfPathLTForLinkage(earnedNew);
 
     const base = {
       childCareSelected: true,
@@ -1103,15 +1102,21 @@
       householdSize: householdSize,
       counts: counts,
       monthlySocialSecurity: getParentYesSocialSecurityMonthly(),
-      tanfPathL: tanfPath.tanfL,
-      tanfPathT: tanfPath.tanfT,
     };
 
     const cur = computeChildCareSubsidyMonthly(
-      Object.assign({}, base, { monthlyEarned: monthlyEarnedCurrentDollars() })
+      Object.assign({}, base, {
+        monthlyEarned: earnedCur,
+        tanfPathL: tanfPathCur.tanfL,
+        tanfPathT: tanfPathCur.tanfT,
+      })
     );
     const neu = computeChildCareSubsidyMonthly(
-      Object.assign({}, base, { monthlyEarned: monthlyEarnedNewDollars() })
+      Object.assign({}, base, {
+        monthlyEarned: earnedNew,
+        tanfPathL: tanfPathNew.tanfL,
+        tanfPathT: tanfPathNew.tanfT,
+      })
     );
 
     outCur.textContent = formatAggregateAmount(Math.max(0, cur));
@@ -1276,7 +1281,11 @@
     const adults = clampCount($("num-adults").value);
     const children = clampCount($("num-children").value);
     const householdSize = adults + children;
-    const tanfPath = getTanfPathLTForLinkage();
+    const earnedCur = monthlyEarnedCurrentDollars();
+    const earnedNew = monthlyEarnedNewDollars();
+    // Workbook C209 ← TANF-VIEW L/T212 (B90); C211 ← L/T214 (B91).
+    const tanfPathCur = getTanfPathLTForLinkage(earnedCur);
+    const tanfPathNew = getTanfPathLTForLinkage(earnedNew);
     const shelterMonthly = parseNonNegativeNumber($("shelter-expenses").value);
     const methodEl = document.querySelector('input[name="utility_method"]:checked');
     const isActualUtility =
@@ -1295,8 +1304,6 @@
       monthlySocialSecurity: getParentYesSocialSecurityMonthly(),
       monthlySsi: getAllSsiMonthlyTotal(),
       disabilityF59: getHcvDisabilityF59FromForm(),
-      tanfL: tanfPath.tanfL,
-      tanfT: tanfPath.tanfT,
       bedrooms: parseInt(bedrooms, 10),
       shelterMonthly: shelterMonthly,
       utilityMonthly: utilityMonthly,
@@ -1304,10 +1311,18 @@
     };
 
     const cur = computeHcvProgramMonthlyQ(
-      Object.assign({}, base, { monthlyEarned: monthlyEarnedCurrentDollars() })
+      Object.assign({}, base, {
+        monthlyEarned: earnedCur,
+        tanfL: tanfPathCur.tanfL,
+        tanfT: tanfPathCur.tanfT,
+      })
     );
     const neu = computeHcvProgramMonthlyQ(
-      Object.assign({}, base, { monthlyEarned: monthlyEarnedNewDollars() })
+      Object.assign({}, base, {
+        monthlyEarned: earnedNew,
+        tanfL: tanfPathNew.tanfL,
+        tanfT: tanfPathNew.tanfT,
+      })
     );
 
     outCur.textContent = formatHcvMonthly(Math.max(0, cur));
@@ -1318,8 +1333,8 @@
   }
 
   /**
-   * SNAP allotment. Embeds TANF via buildTanfParams; TANF earned path stays on
-   * current dollars for both scenarios (workbook). Shelter/utility from form.
+   * SNAP allotment. Embeds TANF via buildTanfParams.
+   * Workbook: C209 ← TANF-VIEW 212 (B90); C211 ← 214 (B91). Shelter/utility from form.
    */
   function updateSnapOutputs() {
     try {
@@ -1339,15 +1354,15 @@
 
     const adults = clampCount($("num-adults").value);
     const children = clampCount($("num-children").value);
-    const tanfBase = buildTanfParams(monthlyEarnedCurrentDollars());
+    const earnedCur = monthlyEarnedCurrentDollars();
+    const earnedNew = monthlyEarnedNewDollars();
+    const tanfBase = buildTanfParams(earnedCur);
     const methodEl = document.querySelector('input[name="utility_method"]:checked');
     const utilityMethod =
       methodEl instanceof HTMLInputElement && methodEl.value === "actual" ? "actual" : "sua";
     const base = {
       snapSelected: true,
       householdSizeSnap: adults + children,
-      // Workbook: TANF B for SNAP uses current packaged earned even on the New row.
-      monthlyEarnedTanfB: monthlyEarnedCurrentDollars(),
       monthlySS: getParentYesSocialSecurityMonthly(),
       countableUnearnedOther: getParentNoSocialSecurityMonthly(),
       shelterMonthly: parseNonNegativeNumber($("shelter-expenses").value),
@@ -1367,8 +1382,18 @@
       tanfViewSelected: !!tanfBase.tanfViewSelected,
     };
 
-    const cur = computeSnapV(Object.assign({}, base, { monthlyEarnedSnapD: monthlyEarnedCurrentDollars() }));
-    const neu = computeSnapV(Object.assign({}, base, { monthlyEarnedSnapD: monthlyEarnedNewDollars() }));
+    const cur = computeSnapV(
+      Object.assign({}, base, {
+        monthlyEarnedSnapD: earnedCur,
+        monthlyEarnedTanfB: earnedCur,
+      })
+    );
+    const neu = computeSnapV(
+      Object.assign({}, base, {
+        monthlyEarnedSnapD: earnedNew,
+        monthlyEarnedTanfB: earnedNew,
+      })
+    );
 
     outCur.textContent = formatCurrency(Math.max(0, cur));
     outNew.textContent = formatCurrency(Math.max(0, neu));
@@ -1378,7 +1403,7 @@
   }
 
   /**
-   * TANF MAX(L,T). Both Current and New use current earned (workbook B90).
+   * TANF MAX(L,T). Current = B90 (TANF-VIEW B212); New = B91 (B214).
    * finally: refresh child care + HCV so their TANF linkage stays in sync.
    */
   function updateTanfOutputs() {
@@ -1395,10 +1420,9 @@
       return;
     }
 
-    const earnedCur = monthlyEarnedCurrentDollars();
-    // Workbook B212 and B214 both use Total income package B90 (current earned), not B91.
-    const pCur = buildTanfParams(earnedCur);
-    const pNew = buildTanfParams(earnedCur);
+    // Workbook: B212 → Total income package B90; B214 → B91 (fixed 11/5/2026).
+    const pCur = buildTanfParams(monthlyEarnedCurrentDollars());
+    const pNew = buildTanfParams(monthlyEarnedNewDollars());
     const maxCur = Math.max(0, computeTanfMaxLT(pCur));
     const maxNew = Math.max(0, computeTanfMaxLT(pNew));
 
@@ -1440,18 +1464,20 @@
     const adults = clampCount($("num-adults").value);
     const children = clampCount($("num-children").value);
     const householdSize = adults + children;
-    const tanfMax = Math.max(0, computeTanfMaxLT(buildTanfParamsForWic()));
     const wicH2 = getParentYesSocialSecurityMonthly();
     const wicG = getWicEligiblePersonCount();
     const earnedCur = monthlyEarnedCurrentDollars();
     const earnedNew = monthlyEarnedNewDollars();
+    // Workbook D211 ← TANF-VIEW L/T212 (B90); D213 ← L/T214 (B91).
+    const tanfMaxCur = Math.max(0, computeTanfMaxLT(buildTanfParams(earnedCur)));
+    const tanfMaxNew = Math.max(0, computeTanfMaxLT(buildTanfParams(earnedNew)));
 
     const wicCur = computeWicMonthlyF({
       wicSelected: true,
       householdSizeWic: householdSize,
       monthlyEarnedWicB: earnedCur,
       wicUnearnedH2: wicH2,
-      tanfMaxLTForWicD: tanfMax,
+      tanfMaxLTForWicD: tanfMaxCur,
       wicEligiblePersonCount: wicG,
     });
     const wicNeu = computeWicMonthlyF({
@@ -1459,7 +1485,7 @@
       householdSizeWic: householdSize,
       monthlyEarnedWicB: earnedNew,
       wicUnearnedH2: wicH2,
-      tanfMaxLTForWicD: tanfMax,
+      tanfMaxLTForWicD: tanfMaxNew,
       wicEligiblePersonCount: wicG,
     });
 
