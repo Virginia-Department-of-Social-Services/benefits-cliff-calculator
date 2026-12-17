@@ -38,22 +38,15 @@
   }
 
   /**
-   * G6 — assistance-unit size for lookups (matches TANF-VIEW):
-   *   D6 = parentYesCount − tipD61
-   *   E6 = B32 − D66  (household adults+children − children not in AU)
-   *   G6 = D6 + E6
+   * G6 — assistance-unit size for lookups:
+   *   (parentYesCount − tipD61) + (children − childrenNotInTanfAu)
+   * Uses children (TIP B31), not total household (B32), so parents aren’t counted twice.
    * tipD61 = TIP D61 (disabled SSI parents excluded from AU caretakers);
-   * tipD66 = TIP D66 (disabled SSI children excluded from AU);
-   * B32 = tipB32Household, or tipB30Adults + tipB31Children.
+   * tipD66 = TIP D66 (disabled SSI children excluded from AU).
    */
   function tanfG6Key(p) {
-    const d6 = tanfParentYesCount(p) - (Number(p.tipD61) || 0);
-    const d66 = Number(p.tipD66ChildrenNotInTanfAu) || 0;
-    const b32 =
-      p.tipB32Household != null
-        ? Number(p.tipB32Household) || 0
-        : (Number(p.tipB30Adults) || 0) + (Number(p.tipB31Children) || 0);
-    return clampHh(d6 + (b32 - d66));
+    const d6 = tanfParentYesCount(p) - p.tipD61;
+    return clampHh(d6 + (p.tipB31Children - p.tipD66ChildrenNotInTanfAu));
   }
 
   /** Standard earned-income deduction by AU size (Program table). */
@@ -145,9 +138,7 @@
    * @param {number} [p.tanfCaretakerDisabledYesCount]
    * @param {number} p.tipD61
    * @param {number} p.tipD66ChildrenNotInTanfAu
-   * @param {number} [p.tipB30Adults] — TIP B30
-   * @param {number} [p.tipB31Children] — TIP B31
-   * @param {number} [p.tipB32Household] — TIP B32 (adults+children); preferred for E6
+   * @param {number} p.tipB31Children
    * @param {number} p.tanfRegionGroupA3
    * @param {boolean} p.tanfSelected
    * @param {boolean} p.tanfViewSelected

@@ -536,7 +536,6 @@
       typeof getTanfRegionGroupForLocality === "function"
         ? getTanfRegionGroupForLocality(locality)
         : 1;
-    const adults = clampCount($("num-adults").value);
     const children = clampCount($("num-children").value);
     const tanfCb = document.getElementById("benefit-tanf");
     const tanfViewCb = document.getElementById("benefit-tanf_view");
@@ -546,9 +545,7 @@
       tanfParentYesCount: getTanfParentYesCountFromForm(),
       tipD61: getTipD61FromForm(),
       tipD66ChildrenNotInTanfAu: getTipD66ChildrenNotInTanfAuFromForm(),
-      tipB30Adults: adults,
       tipB31Children: children,
-      tipB32Household: adults + children,
       tanfRegionGroupA3: a3,
       tanfSelected: !!(tanfCb && tanfCb.checked),
       tanfViewSelected: !!(tanfViewCb && tanfViewCb.checked),
@@ -1379,12 +1376,7 @@
       tanfParentYesCount: tanfBase.tanfParentYesCount || 0,
       tipD61: tanfBase.tipD61 || 0,
       tipD66ChildrenNotInTanfAu: tanfBase.tipD66ChildrenNotInTanfAu || 0,
-      tipB30Adults: tanfBase.tipB30Adults != null ? tanfBase.tipB30Adults : adults,
-      tipB31Children: tanfBase.tipB31Children != null ? tanfBase.tipB31Children : children,
-      tipB32Household:
-        tanfBase.tipB32Household != null
-          ? tanfBase.tipB32Household
-          : adults + children,
+      tipB31Children: children,
       tanfRegionGroupA3: tanfBase.tanfRegionGroupA3 || 1,
       tanfSelected: !!tanfBase.tanfSelected,
       tanfViewSelected: !!tanfBase.tanfViewSelected,
